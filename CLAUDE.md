@@ -54,9 +54,9 @@ Berkas yang sudah dihapus tetap ada di riwayat git: cari dengan `git log --diff-
   (sumber `deploy/gh-deploy-landingpage-web.sh`; di VPS hanya SALINAN, `scp` lagi setelah diubah). Skrip: kunci bersama
   `/root/.deploy.lock`, fetch `origin/main`, simpan image lama (tag `rollback`), build + up, cek `/`, `/kontak`, `/bisnis` lewat Traefik,
   otomatis kembali ke image lama bila gagal. Log: `/root/gh-landingpage-web-deploy.log`. Situs tidak punya data, jadi tanpa backup.
-- Kunci Actions dibuat SEKALI oleh pemilik: `bash deploy/setup-actions-key.sh root@<vps>` dari Git Bash di PC pemilik (sesi Claude
-  tidak boleh mengubah `authorized_keys`). Sebelum kunci ada, langkah deploy di Actions gagal; pasang manual dari PC pemilik:
-  `ssh root@<vps> /root/gh-deploy-landingpage-web.sh` (langkah aman yang sama).
+- Kunci Actions terpasang 6 Des 2026 lewat `deploy/setup-actions-key.sh` (baris `github-actions-landingpage-web` di `authorized_keys`;
+  hanya dipasang ulang bila kunci itu dihapus). Uji tanpa push: Actions > Deploy website > Run workflow. Pasang manual dari PC pemilik
+  (mis. Actions mati): `ssh root@<vps> /root/gh-deploy-landingpage-web.sh` (langkah aman yang sama).
 - Kembali ke versi lama: `git revert` commit-nya lalu push ke `main` (jangan force-push). Darurat di VPS:
   `docker tag ladang-landingpage-web-web:rollback ladang-landingpage-web-web:latest && cd /docker/ladang-landingpage-web && docker compose -p ladang-landingpage-web up -d --no-build web`.
 - DNS (Hostinger, diurus pemilik): `@` A ke IP VPS dan `www` CNAME `ladangpangan.id`. Jangan ubah MX/SPF/DKIM/DMARC (email) dan
