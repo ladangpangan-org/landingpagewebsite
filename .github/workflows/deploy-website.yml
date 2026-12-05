@@ -1,0 +1,41 @@
+# Deploy the company site (https://ladangpangan.id) when the site or its server files change on `main` (or by hand from the Actions tab).
+# Checks the nginx config first, then asks the VPS to deploy. The ssh key (secret VPS_SSH_KEY_LANDINGPAGE_WEB) is locked on the VPS to
+# /root/gh-deploy-landingpage-web.sh (source: deploy/gh-deploy-landingpage-web.sh), so it can deploy this site and nothing else.
+# Secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY_LANDINGPAGE_WEB. Log on the VPS: /root/gh-landingpage-web-deploy.log
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'Dockerfile', 'nginx.conf', 'docker-compose.yaml', '.github/workflows/deploy-website.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pages exist
+        run: for f in site/index.html site/kontak/index.html site/bisnis/index.html site/style.css site/sitemap.xml; do test -s "$f" || { echo "missing $f"; exit 1; }; done
+      - name: nginx config is valid
+        run: docker run --rm -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy website on the VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY_LANDINGPAGE_WEB }}
+          command_timeout: 10m
+          script: |
+            echo "DEPLOY_TARGET=landingpage-web (command is ignored; the key is locked to the website script)"
